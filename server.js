@@ -7,23 +7,40 @@ for(const l of fs.readFileSync(dicFile,'utf8').split('\n')){
   const w=l.split(/[\/\t\r]| \w\w:/)[0].trim();
   if(/^[a-zçğıöşüâîû]{2,}$/.test(w))DICT.add(norm(w));
 }
+const CATS={"hayvan": "aslan,at,ayı,ahtapot,akbaba,arı,antilop,balina,balık,baykuş,bit,bizon,boğa,bülbül,böcek,ceylan,civciv,çakal,çekirge,çita,deve,domuz,eşek,ejder,fil,fare,flamingo,fok,geyik,goril,güvercin,hamsi,hindi,horoz,hipopotam,iguana,inek,istakoz,ispinoz,jaguar,kedi,köpek,kurt,kuzu,koyun,keçi,kartal,kaplan,kaplumbağa,karınca,kanguru,kirpi,koala,kelebek,kurbağa,leopar,levrek,leylek,lama,maymun,martı,midye,manda,mors,nandu,orangutan,ördek,örümcek,panda,papağan,penguen,pire,porsuk,panter,puma,pelikan,rakun,ren,sincap,sinek,serçe,salyangoz,sırtlan,sansar,solucan,şahin,tavşan,tavuk,timsah,tilki,tavus,turna,tırtıl,uskumru,vaşak,vatoz,yılan,yarasa,yengeç,yunus,zebra,zürafa,akrep,alabalık,anakonda,karga,katır,köstebek,kunduz,keklik,ibis,isketebalığı,emu,ebabil,napolyonbalığı,sazan,somon,sülün,termit,tarantula,lemur,güve,gergedan,engerek,doğan,denizanası,çaylak,bıldırcın,kanarya,kaz,kuğu,ardıç", "sehir": "adana,adıyaman,afyonkarahisar,ağrı,amasya,ankara,antalya,artvin,aydın,balıkesir,bilecik,bingöl,bitlis,bolu,burdur,bursa,çanakkale,çankırı,çorum,denizli,diyarbakır,edirne,elazığ,erzincan,erzurum,eskişehir,gaziantep,giresun,gümüşhane,hakkari,hatay,ısparta,mersin,istanbul,izmir,kars,kastamonu,kayseri,kırklareli,kırşehir,kocaeli,konya,kütahya,malatya,manisa,kahramanmaraş,mardin,muğla,muş,nevşehir,niğde,ordu,rize,sakarya,samsun,siirt,sinop,sivas,tekirdağ,tokat,trabzon,tunceli,şanlıurfa,uşak,van,yozgat,zonguldak,aksaray,bayburt,karaman,kırıkkale,batman,şırnak,bartın,ardahan,ığdır,yalova,karabük,kilis,osmaniye,düzce,antep,urfa,maraş,izmit,adapazarı,antakya,londra,paris,roma,berlin,madrid,atina,tokyo,moskova,kahire,amsterdam,viyana,prag,lizbon,dublin,oslo,sofya,bakü,tahran,bağdat,şam,dubai,astana,kiev,napoli,milano,münih,marsilya,newyork", "yemek": "ayran,aşure,armut,ananas,ayva,bamya,baklava,börek,bulgur,biber,balık,cacık,ciğer,ceviz,çorba,çiğköfte,çilek,dolma,döner,dondurma,domates,elma,erik,enginar,ekmek,fasulye,fındık,fıstık,güveç,gözleme,helva,hurma,hamsi,havuç,hünkarbeğendi,ıspanak,imambayıldı,incir,irmik,kebap,köfte,künefe,kadayıf,karnıyarık,kiraz,kavun,karpuz,kabak,lahmacun,lokum,lahana,limon,makarna,mantı,menemen,muhallebi,mercimek,mısır,muz,nohut,nar,omlet,pide,pilav,pizza,peynir,pırasa,patates,patlıcan,reçel,revani,roka,salata,sarma,simit,sucuk,sütlaç,soğan,şeftali,şakşuka,şehriye,tarhana,tavuk,tost,tulumba,turşu,turp,üzüm,yoğurt,yumurta,yayla,zeytin,zeytinyağı,zerde,marul,maydanoz,nektarin,tahin,pekmez,kaymak,kestane,keşkek,kumpir,midye,sosis,sandviç,hamburger,waffle,kurabiye,poğaça,açma,ezme,iskender,ıslama,lokma,mücver,pastırma,süzme,şöbiyet", "meslek": "aşçı,avukat,akademisyen,aktör,arkeolog,astronot,antrenör,bakkal,berber,bankacı,boyacı,bahçıvan,balıkçı,biyolog,cerrah,camcı,çiftçi,çoban,çevirmen,çilingir,doktor,dişçi,demirci,dalgıç,dedektif,diyetisyen,eczacı,editör,ebe,elektrikçi,emlakçı,fırıncı,fotoğrafçı,fizikçi,futbolcu,garson,gazeteci,güvenlikçi,hakim,hemşire,hostes,heykeltıraş,haberci,itfaiyeci,iktisatçı,işçi,imam,jandarma,jeolog,kasap,kaptan,kuaför,kimyager,kütüphaneci,kuyumcu,lokantacı,lastikçi,mühendis,mimar,müzisyen,marangoz,manav,memur,muhasebeci,noter,nalbant,oyuncu,operatör,öğretmen,overlokçu,postacı,pilot,polis,psikolog,pazarcı,ressam,rehber,reklamcı,savcı,sanatçı,sekreter,şoför,şair,şarkıcı,tamirci,terzi,tesisatçı,temizlikçi,tüccar,uzman,ustabaşı,ütücü,veteriner,vali,yazar,yazılımcı,yönetmen,zabıta,ziraatçı,makinist,madenci,mübaşir,müdür,nakliyeci,optisyen,radyolog,sucu,sunucu,sütçü,tornacı,yorumcu,aşık,arıcı,avcı,astronom,ekonomist,eğitmen,izci,kaynakçı,kameraman,nöbetçi,ayakkabıcı,inşaatçı,illüzyonist"};
+for(const k in CATS)CATS[k]=new Set(CATS[k].split(','));
 const STARTS=['araba','kalem','deniz','kitap','bahçe','elma','çiçek','masa','orman','güneş'];
 const rooms=new Map(),rnd=a=>a[Math.random()*a.length|0];
 const last=w=>[...w].reverse().find(c=>c!=='ğ');
 function send(r){
-  for(const p of r.players) if(p.res) p.res.write('data: '+JSON.stringify({
-    code:r.code,state:r.state,sec:r.sec,rounds:r.rounds,host:r.host,me:p.id,word:r.word,letter:r.word&&last(r.word),
-    turn:r.players[r.turn]?.id,left:r.end-Date.now(),note:r.note,used:r.used.slice(-30),
-    players:r.players.map(({id,name,av,score,res})=>({id,name,av,score,on:!!res}))})+'\n\n');
+  for(const p of r.players) if(!p.gone)if(p.res) p.res.write('data: '+JSON.stringify({
+    code:r.code,state:r.state,sec:r.sec,mode:r.mode,cat:r.cat,host:r.host,me:p.id,word:r.word,letter:r.word&&last(r.word),
+    turn:r.players[r.turn]?.id,left:r.end-Date.now(),outs:r.outs,note:r.note,used:r.used.slice(-30),
+    players:r.players.map(({id,name,av,score,res,out,gone})=>({id,name,av,score,out,gone,on:!!res}))})+'\n\n');
+}
+const alive=r=>r.players.filter(p=>!p.out);
+// Harfle başlayan kelime kalmadıysa sistem yeni kelime verir
+function fresh(r){
+  const used=new Set(r.used.map(u=>u.w)),pool=[...(r.mode==='cat'?CATS[r.cat]:STARTS)].filter(w=>!used.has(w));
+  r.word=rnd(pool.length?pool:STARTS);r.used.push({w:r.word,n:'Sistem',p:0});
 }
 function next(r,first){
   clearTimeout(r.timer);
-  if(!first){r.done++;r.turn=(r.turn+1)%r.players.length;}
-  for(let i=0;i<r.players.length&&!r.players[r.turn].res;i++){r.done++;r.turn=(r.turn+1)%r.players.length;}
-  if(r.done>=r.rounds*r.players.length||r.players.length<2){r.state='end';return send(r);}
+  if(alive(r).length<2){r.state='end';return send(r);}
+  if(!first)do r.turn=(r.turn+1)%r.players.length;while(r.players[r.turn].out);
+  if(r.mode==='cat'&&![...CATS[r.cat]].some(w=>w[0]===last(r.word)&&!r.used.some(u=>u.w===w))){fresh(r);r.note='Kelime kalmadı, sistem yeni kelime verdi';}
   r.end=Date.now()+r.sec*1000;
-  r.timer=setTimeout(()=>{r.note=r.players[r.turn].name+' süreyi kaçırdı';next(r);},r.sec*1000);
+  r.timer=setTimeout(()=>{const p=r.players[r.turn];eliminate(r,p);r.note=p.name+' elendi';next(r);},r.sec*1000);
   send(r);
+}
+function eliminate(r,p){if(!p.out){p.out=true;r.outs.push(p.id);}}
+function leave(r,p){
+  const turn=r.players[r.turn]===p;p.gone=true;p.res?.end();p.res=null;
+  if(r.state==='play')eliminate(r,p);else r.players=r.players.filter(x=>x!==p);
+  const rest=r.players.filter(x=>!x.gone);
+  if(!rest.length){clearTimeout(r.timer);return rooms.delete(r.code);}
+  if(r.host===p.id)r.host=rest[0].id;
+  if(r.state==='play'&&(turn||alive(r).length<2)){r.note=p.name+' ayrıldı';next(r);}else send(r);
 }
 function act(b){
   const name=String(b.name||'').trim().slice(0,12)||'Oyuncu';
@@ -31,32 +48,34 @@ function act(b){
     let r;
     if(b.act==='create'){
       let code;do code=crypto.randomBytes(4).toString('hex').slice(0,5).toUpperCase();while(rooms.has(code));
-      r={code,players:[],state:'lobby',sec:20,rounds:5,used:[],turn:0,seq:0};rooms.set(code,r);
+      r={code,players:[],state:'lobby',sec:20,mode:b.mode==='cat'?'cat':'normal',cat:CATS[b.cat]?b.cat:'hayvan',used:[],outs:[],turn:0,seq:0};rooms.set(code,r);
     }else r=rooms.get(String(b.code).toUpperCase());
     if(!r)return{error:'Bu kodla bir oda yok'};
     if(r.state!=='lobby')return{error:'Bu odada oyun başlamış'};
     if(r.players.length>=10)return{error:'Oda dolu (en çok 10 oyuncu)'};
-    const p={id:++r.seq,key:crypto.randomUUID(),name,av:(r.seq-1)%10,score:0};
+    const p={id:++r.seq,key:crypto.randomUUID(),name,av:Math.abs(parseInt(b.av)||0)%12,score:0};
     r.players.push(p);r.host??=p.id;
     return{code:r.code,id:p.id,key:p.key};
   }
   const r=rooms.get(b.code),p=r?.players.find(p=>p.id===b.id&&p.key===b.key);
   if(!p)return{error:'Oda bağlantısı koptu, yeniden katıl'};
   const host=p.id===r.host;
+  if(b.act==='leave'){leave(r,p);return{ok:1};}
   if(b.act==='set'&&host&&r.state==='lobby'){
-    r.sec=Math.min(60,Math.max(10,+b.sec||20));r.rounds=[3,5,10].includes(+b.rounds)?+b.rounds:5;send(r);
+    r.sec=Math.min(60,Math.max(10,+b.sec||20));r.mode=b.mode==='cat'?'cat':'normal';if(CATS[b.cat])r.cat=b.cat;send(r);
   }else if(b.act==='start'&&host&&r.state!=='play'){
-    r.players=r.players.filter(p=>p.res);
+    r.players=r.players.filter(p=>p.res&&!p.gone);
     if(r.players.length<2){send(r);return{error:'Başlamak için en az 2 oyuncu gerekli'};}
-    r.players.forEach(p=>p.score=0);r.state='play';r.turn=0;r.done=0;r.note='';
-    r.word=rnd(STARTS);r.used=[{w:r.word,n:'Sistem',p:0}];next(r,true);
+    r.players.forEach(p=>{p.score=0;p.out=false;});r.state='play';r.turn=0;r.note='';r.outs=[];
+    r.used=[];fresh(r);next(r,true);
   }else if(b.act==='word'){
     if(r.state!=='play'||r.players[r.turn]!==p)return{error:'Sıra sende değil'};
     if(Date.now()>r.end)return{error:'Süre doldu'};
     const w=norm(b.word),L=last(r.word);
     if(w[0]!==L)return{error:`Kelime “${L.toLocaleUpperCase('tr')}” ile başlamalı`};
     if(r.used.some(u=>u.w===w))return{error:'Bu kelime kullanıldı'};
-    if(!DICT.has(w))return{error:'Sözlükte yok (özel isimler sayılmaz)'};
+    if(r.mode==='cat'){if(!CATS[r.cat].has(w))return{error:'Bu kelime kategori listesinde yok'};}
+    else if(!DICT.has(w))return{error:'Sözlükte yok (özel isimler sayılmaz)'};
     p.score+=w.length;r.word=w;r.used.push({w,n:p.name,p:w.length});r.note=`${p.name} +${w.length} puan`;next(r);
   }
   return{ok:1};

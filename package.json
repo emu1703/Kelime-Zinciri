@@ -1,8 +1,1 @@
-{
-  "name": "kelime-zinciri",
-  "version": "1.0.0",
-  "type": "commonjs",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
-  "dependencies": { "dictionary-tr": "^2.0.0" }
-}
+{"name":"kelime-zinciri","version":"1.0.0","type":"commonjs","scripts":{"start":"node server.js"},"engines":{"node":">=18"},"dependencies":{"dictionary-tr":"^2.0.0"}}
