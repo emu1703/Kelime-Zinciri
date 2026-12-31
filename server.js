@@ -12,35 +12,64 @@ for(const k in CATS)CATS[k]=new Set(CATS[k].split(','));
 const STARTS=['araba','kalem','deniz','kitap','bahçe','elma','çiçek','masa','orman','güneş'];
 const rooms=new Map(),rnd=a=>a[Math.random()*a.length|0];
 const last=w=>[...w].reverse().find(c=>c!=='ğ');
-function send(r){
-  for(const p of r.players) if(!p.gone)if(p.res) p.res.write('data: '+JSON.stringify({
-    code:r.code,state:r.state,sec:r.sec,mode:r.mode,cat:r.cat,host:r.host,me:p.id,word:r.word,letter:r.word&&last(r.word),
-    turn:r.players[r.turn]?.id,left:r.end-Date.now(),outs:r.outs,note:r.note,used:r.used.slice(-30),
-    players:r.players.map(({id,name,av,score,res,out,gone})=>({id,name,av,score,out,gone,on:!!res}))})+'\n\n');
-}
+const SPIN=3000,ROUNDS=5;
 const alive=r=>r.players.filter(p=>!p.out);
-// Harfle başlayan kelime kalmadıysa sistem yeni kelime verir
+function eliminate(r,p){if(!p.out){p.out=true;r.outs.push(p.id);}}
+function finish(r){clearTimeout(r.timer);r.state='end';send(r);}
 function fresh(r){
   const used=new Set(r.used.map(u=>u.w)),pool=[...(r.mode==='cat'?CATS[r.cat]:STARTS)].filter(w=>!used.has(w));
-  r.word=rnd(pool.length?pool:STARTS);r.used.push({w:r.word,n:'Sistem',p:0});
+  r.word=rnd(pool.length?pool:STARTS);r.used.push({w:r.word,n:'Sistem'});
 }
+// Normal ve kategori modu: sıradaki oyuncuya geç
 function next(r,first){
   clearTimeout(r.timer);
-  if(alive(r).length<2){r.state='end';return send(r);}
+  if(alive(r).length<2)return finish(r);
   if(!first)do r.turn=(r.turn+1)%r.players.length;while(r.players[r.turn].out);
-  if(r.mode==='cat'&&![...CATS[r.cat]].some(w=>w[0]===last(r.word)&&!r.used.some(u=>u.w===w))){fresh(r);r.note='Kelime kalmadı, sistem yeni kelime verdi';}
+  if(r.mode==='cat'&&![...CATS[r.cat]].some(w=>w[0]===last(r.word)&&!r.used.some(u=>u.w===w))){fresh(r);r.note='Sistem yeni kelime verdi';}
   r.end=Date.now()+r.sec*1000;
   r.timer=setTimeout(()=>{const p=r.players[r.turn];eliminate(r,p);r.note=p.name+' elendi';next(r);},r.sec*1000);
   send(r);
 }
-function eliminate(r,p){if(!p.out){p.out=true;r.outs.push(p.id);}}
+// En uzun kelime modu
+function newRound(r){
+  clearTimeout(r.timer);r.round++;r.subs={};r.letter=rnd([...'abcçdefghikmopsştuyz']);
+  r.spinEnd=Date.now()+SPIN;r.end=r.spinEnd+r.sec*1000;
+  r.timer=setTimeout(()=>endRound(r),SPIN+r.sec*1000);send(r);
+}
+function endRound(r){
+  const found=Object.values(r.subs),best=Math.max(0,...found.map(w=>w.length));
+  for(const p of alive(r)){
+    const w=r.subs[p.id];
+    if(w)p.score+=w.length+(w.length===best?5:0);
+    else if(found.length&&r.count>2){eliminate(r,p);}
+  }
+  if(r.round>=ROUNDS||alive(r).length<2)return finish(r);
+  r.note='Yeni tur';newRound(r);
+}
+const allIn=r=>alive(r).every(p=>r.subs[p.id]);
+function ranking(r){
+  const by=id=>r.players.find(p=>p.id===id),live=alive(r).sort((a,b)=>b.score-a.score);
+  return [...live,...[...r.outs].reverse().map(by).filter(Boolean)].map(p=>p.id);
+}
+function send(r){
+  const end=r.state==='end',rank=end?ranking(r):null;
+  for(const p of r.players) if(!p.gone&&p.res) p.res.write('data: '+JSON.stringify({
+    code:r.code,state:r.state,sec:r.sec,mode:r.mode,cat:r.cat,host:r.host,me:p.id,note:r.note,rank,
+    word:r.word,letter:r.mode==='long'?r.letter:r.word&&last(r.word),turn:r.players[r.turn]?.id,
+    left:r.end-Date.now(),spin:r.spinEnd-Date.now(),round:r.round,rounds:ROUNDS,mine:r.subs?.[p.id],
+    used:r.mode==='long'?[]:r.used.slice(-30),
+    players:r.players.map(x=>({id:x.id,name:x.name,av:x.av,out:x.out,gone:x.gone,on:!!x.res,done:!!r.subs?.[x.id],score:end?x.score:undefined}))})+'\n\n');
+}
 function leave(r,p){
   const turn=r.players[r.turn]===p;p.gone=true;p.res?.end();p.res=null;
   if(r.state==='play')eliminate(r,p);else r.players=r.players.filter(x=>x!==p);
   const rest=r.players.filter(x=>!x.gone);
   if(!rest.length){clearTimeout(r.timer);return rooms.delete(r.code);}
   if(r.host===p.id)r.host=rest[0].id;
-  if(r.state==='play'&&(turn||alive(r).length<2)){r.note=p.name+' ayrıldı';next(r);}else send(r);
+  if(r.state!=='play')return send(r);
+  if(alive(r).length<2)return finish(r);
+  if(r.mode==='long')return allIn(r)?endRound(r):send(r);
+  if(turn){r.note=p.name+' ayrıldı';next(r);}else send(r);
 }
 function act(b){
   const name=String(b.name||'').trim().slice(0,12)||'Oyuncu';
@@ -48,7 +77,7 @@ function act(b){
     let r;
     if(b.act==='create'){
       let code;do code=crypto.randomBytes(4).toString('hex').slice(0,5).toUpperCase();while(rooms.has(code));
-      r={code,players:[],state:'lobby',sec:20,mode:b.mode==='cat'?'cat':'normal',cat:CATS[b.cat]?b.cat:'hayvan',used:[],outs:[],turn:0,seq:0};rooms.set(code,r);
+      r={code,players:[],state:'lobby',sec:20,mode:'normal',cat:'hayvan',used:[],outs:[],turn:0,seq:0};rooms.set(code,r);
     }else r=rooms.get(String(b.code).toUpperCase());
     if(!r)return{error:'Bu kodla bir oda yok'};
     if(r.state!=='lobby')return{error:'Bu odada oyun başlamış'};
@@ -62,12 +91,21 @@ function act(b){
   const host=p.id===r.host;
   if(b.act==='leave'){leave(r,p);return{ok:1};}
   if(b.act==='set'&&host&&r.state==='lobby'){
-    r.sec=Math.min(60,Math.max(10,+b.sec||20));r.mode=b.mode==='cat'?'cat':'normal';if(CATS[b.cat])r.cat=b.cat;send(r);
+    r.sec=Math.min(60,Math.max(10,+b.sec||20));if(['normal','cat','long'].includes(b.mode))r.mode=b.mode;if(CATS[b.cat])r.cat=b.cat;send(r);
   }else if(b.act==='start'&&host&&r.state!=='play'){
     r.players=r.players.filter(p=>p.res&&!p.gone);
     if(r.players.length<2){send(r);return{error:'Başlamak için en az 2 oyuncu gerekli'};}
     r.players.forEach(p=>{p.score=0;p.out=false;});r.state='play';r.turn=0;r.note='';r.outs=[];
-    r.used=[];fresh(r);next(r,true);
+    r.used=[];r.count=r.players.length;
+    if(r.mode==='long'){r.round=0;newRound(r);}else{fresh(r);next(r,true);}
+  }else if(b.act==='word'&&r.mode==='long'){
+    const w=norm(b.word);
+    if(r.state!=='play'||p.out)return{error:'Bu turda yazamazsın'};
+    if(Date.now()<r.spinEnd)return{error:'Çark henüz dönüyor'};
+    if(r.subs[p.id])return{error:'Kelimeni zaten gönderdin'};
+    if(w[0]!==r.letter)return{error:`Kelime “${r.letter.toLocaleUpperCase('tr')}” ile başlamalı`};
+    if(!DICT.has(w))return{error:'Sözlükte yok'};
+    r.subs[p.id]=w;allIn(r)?endRound(r):send(r);
   }else if(b.act==='word'){
     if(r.state!=='play'||r.players[r.turn]!==p)return{error:'Sıra sende değil'};
     if(Date.now()>r.end)return{error:'Süre doldu'};
@@ -76,7 +114,7 @@ function act(b){
     if(r.used.some(u=>u.w===w))return{error:'Bu kelime kullanıldı'};
     if(r.mode==='cat'){if(!CATS[r.cat].has(w))return{error:'Bu kelime kategori listesinde yok'};}
     else if(!DICT.has(w))return{error:'Sözlükte yok (özel isimler sayılmaz)'};
-    p.score+=w.length;r.word=w;r.used.push({w,n:p.name,p:w.length});r.note=`${p.name} +${w.length} puan`;next(r);
+    p.score+=w.length;r.word=w;r.used.push({w,n:p.name});r.note='';next(r);
   }
   return{ok:1};
 }
